@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Tracker</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 24px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid; padding: 6px; text-align: left; }
+input, select { width: 100%; box-sizing: border-box; font: inherit; }
+button { margin-bottom: 12px; padding: 6px 12px; }
+.wrap { overflow-x: auto; }
+table { min-width: 650px; }
+</style>
+</head>
+<body>
+<button type="button" onclick="addTask()">Add task</button>
+<div class="wrap"><table>
+<thead><tr><th>Status</th><th>Category</th><th>Feature</th><th>Task</th><th>Estimated effort</th><th>Actual effort</th><th>Comment</th><th>Remove</th></tr></thead>
+<tbody id="taskList"></tbody>
+</table></div>
+<script>
+var tasks = [];
+try { tasks = JSON.parse(localStorage.getItem('tasks2027') || '[]'); if (!Array.isArray(tasks)) tasks = []; } catch (e) { tasks = []; }
+function save() { try { localStorage.setItem('tasks2027', JSON.stringify(tasks)); } catch(e) {} }
+function addTask() {
+  tasks.push({status:'Not Started', category:'', feature:'', task:'', estimated:'', actual:'', comment:''});
+  save(); render();
+}
+function update(index, field, value) {
+  tasks[index][field] = value;
+  save();
+  if (field === 'status') render();
+}
+function removeTask(index) {
+  if (!confirm('Remove this task?')) return;
+  tasks.splice(index, 1);
+  save();
+  render();
+}
+function render() {
+  var body = document.getElementById('taskList');
+  body.innerHTML = '';
+  var order = tasks.map(function(_, i) { return i; });
+  order.sort(function(a,b) { return Number(tasks[a].status === 'completed') - Number(tasks[b].status === 'completed'); });
+  order.forEach(function(i) {
+    var row = document.createElement('tr');
+    var statusCell = document.createElement('td');
+    var select = document.createElement('select');
+    ['💤Not Started','✅completed','❌blocked','⏳in progress'].forEach(function(s) {
+      var option = document.createElement('option'); option.value = s; option.textContent = s; select.appendChild(option);
+    });
+    select.value = tasks[i].status;
+    select.onchange = function() { update(i, 'status', this.value); };
+    statusCell.appendChild(select); row.appendChild(statusCell);
+    [['category','Category'],['feature','Feature'],['task','Task'],['estimated','Estimated effort'],['actual','Actual effort'],['comment','Comment']].forEach(function(item) {
+      var cell = document.createElement('td'); var input = document.createElement('input');
+      input.type = 'text'; input.value = tasks[i][item[0]] || ''; input.setAttribute('aria-label',item[1]);
+      input.oninput = function() { update(i, item[0], this.value); };
+      cell.appendChild(input); row.appendChild(cell);
+    });
+    var removeCell = document.createElement('td');
+    var removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.textContent = '×';
+    removeButton.title = 'Remove task';
+    removeButton.setAttribute('aria-label', 'Remove task');
+    removeButton.style.margin = '0';
+    removeButton.onclick = function() { removeTask(i); };
+    removeCell.appendChild(removeButton);
+    row.appendChild(removeCell);
+    body.appendChild(row);
+  });
+}
+render();
+</script>
+</body>
+</html>
